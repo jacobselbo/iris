@@ -1,0 +1,10 @@
+{
+  "name": "Iris",
+  "description": "Accessibility and productivity extension for Google Products",
+  "version": "1.0",
+  "manifest_version": 3,
+  "action": {
+    "default_popup": "index.html",
+    "default_icon": "icons/eye-open.svg"
+  }
+}
