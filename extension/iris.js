@@ -94,8 +94,13 @@ function createMessage(message, user) {
 
     messageElement.textContent = "";
     const words = String(message).trim().split(/\s+/).filter(Boolean);
+    let resolveWordsShown;
+    const wordsShownPromise = new Promise((resolve) => {
+        resolveWordsShown = resolve;
+    });
     if (words.length === 0) {
         messageElement.textContent = message;
+        resolveWordsShown();
     } else {
         words.forEach((word, index) => {
             const wordSpan = document.createElement("span");
@@ -106,12 +111,24 @@ function createMessage(message, user) {
             wordSpan.textContent = word;
             wordSpan.style.animationDelay = `${index * 80}ms`;
             messageElement.appendChild(wordSpan);
+
+            if (index === words.length - 1) {
+                wordSpan.addEventListener("animationend", () => resolveWordsShown(), { once: true });
+            }
         });
     }
     chatWindow.appendChild(messageElement);
     const messageId = nextMessageId;
     nextMessageId++;
-    const messageObject = { id: messageId, message: message, user: user, element: messageElement, interval: null, userMessage: "" };
+    const messageObject = {
+        id: messageId,
+        message: message,
+        user: user,
+        element: messageElement,
+        interval: null,
+        userMessage: "",
+        wordsShownPromise: wordsShownPromise
+    };
     messageHistory.push(messageObject);
 
     requestAnimationFrame(() => {
@@ -241,23 +258,26 @@ function createIris() {
         } else if (msg.type == "CMD_PROCESS") {
             processCommand(msg.txt);
         } else if (msg.type == "SYSTEM_MESSAGE") {
-            createMessage(msg.message, false);
             awaitTTS(msg.message)
-                .then(() => console.log("TTS playback finished"))
-                .catch((error) => console.error("TTS error:", error));
-            enableIris();
-            scheduleClearMessages();
+                .finally(() => {
+                    let message = createMessage(msg.message, false);
 
-            setTimeout(() => {
-                chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
-                beginThinking(true);
-            }, 8000)
+                    enableIris();
+                    scheduleClearMessages();
+
+                    message.wordsShownPromise.then(() => {
+                        setTimeout(() => {
+                            chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
+                            beginThinking(true);
+                        }, 1000);
+                    });
+                })
+                .catch((error) => console.error("TTS error:", error));
         }
     });
 }
 
 function processCommand(msg) {
-
     clearInterval(currentThinkingUserMessage.interval);
     currentThinkingUserMessage.textContainer.textContent = currentThinkingUserMessage.userMessage;
     currentThinkingUserMessage.dotsContainer.remove();
