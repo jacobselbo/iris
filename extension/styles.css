@@ -284,6 +284,22 @@
     transition: opacity 280ms ease, transform 320ms ease;
 }
 
+.iris-speaking-text {
+    display: inline;
+}
+
+.iris-thinking-dots {
+    display: inline-block;
+    margin-left: 6px;
+}
+
+.iris-speaking-word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: speaking-word-in 280ms ease forwards;
+}
+
 .iris-message.iris-message-enter {
     opacity: 1;
     transform: translateY(0);
@@ -331,4 +347,11 @@
     color: #fff;
     justify-content: flex-end;
     pointer-events: none;
+}
+
+@keyframes speaking-word-in {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
