@@ -6,7 +6,6 @@ let nextMessageId = 0;
 let clearMessagesTimeout = null;
 let currentThinkingUserMessage = null;
 let currentThinkingSystemMessage = null;
-let lastMessage = Date.now();
 
 function removeMessage(message) {
     if (message != null) {
@@ -25,25 +24,24 @@ function removeMessage(message) {
     }
 }
 
+function removeAllMessages() {
+    messageHistory.forEach((entry) => {
+        const element = entry.element;
+        if (!element || !element.isConnected) {
+            return;
+        }
+
+        removeMessage(entry);
+    });
+    messageHistory = [];
+}
+
 function scheduleClearMessages() {
     if (clearMessagesTimeout) {
         clearTimeout(clearMessagesTimeout);
     }
 
-    clearMessagesTimeout = setTimeout(() => {
-        const messagesToRemove = messageHistory.slice();
-        messageHistory = [];
-
-        messagesToRemove.forEach((entry) => {
-            const element = entry.element;
-            if (!element || !element.isConnected) {
-                return;
-            }
-
-            removeMessage(entry);
-        });
-
-    }, 5000);
+    clearMessagesTimeout = setTimeout(removeAllMessages, 15000);
 }
 
 function initDom() {
@@ -169,16 +167,6 @@ function createChatWindow() {
     chatWindow = document.createElement("div");
     chatWindow.classList.add("iris-chat-window");
     shadow.appendChild(chatWindow);
-
-    chrome.runtime.onMessage.addListener(async (msg) => {
-        if (msg.type === "USER_MESSAGE") {
-            createMessage(msg.message, true);
-        } else if (msg.type === "IRIS_MESSAGE") {
-            createMessage(msg.message, false);
-        } else if (msg.type === "IRIS_THINKING") {
-            beginThinking(false);
-        }
-    });
 }
 
 /**
@@ -222,23 +210,34 @@ function createIris() {
             } else {
                 disableIris();
             }
-        } else if (msg.type === "SLEEP_DETECTED" || msg.type === "KILL") {
-            console.log("Sleep word detected in content script, deactivating Iris UI");
+        } else if (msg.type === "KILL") {
+            console.log("Kill detected, deactivating Iris UI");
             disableIris();
         } else if (msg.type === "COMMAND_CHUNK") {
             if (currentThinkingUserMessage) {
-                currentThinkingUserMessage.textContainer.textContent = msg.txt;
-                lastMessage = Date.now();
+                setSpeakingText(msg.txt);
             }
             chrome.runtime.sendMessage({ type: "CHUNK_RECEIVED" })
             enableIris();
             scheduleClearMessages();
+        } else if (msg.type == "CMD_PROCESS") {
+            processCommand(msg.txt);
         }
     });
 }
 
-function appendSpeaking(appendMessage) {
-    if (!currentThinkingUserMessage || !appendMessage) {
+function processCommand(msg) {
+    clearInterval(currentThinkingUserMessage.interval);
+    currentThinkingUserMessage.textContainer.textContent = currentThinkingUserMessage.userMessage;
+    currentThinkingUserMessage.dotsContainer.remove();
+    currentThinkingUserMessage.interval = null;
+    currentThinkingUserMessage = null;
+
+    beginThinking(false);
+}
+
+function setSpeakingText(text) {
+    if (!currentThinkingUserMessage || text == null) {
         return;
     }
 
@@ -255,18 +254,20 @@ function appendSpeaking(appendMessage) {
         message.dotsContainer = dotsContainer;
     }
 
-    const words = appendMessage.trim().split(/\s+/).filter(Boolean);
+    message.textContainer.textContent = "";
+
+    const words = String(text).trim().split(/\s+/).filter(Boolean);
     if (words.length === 0) {
+        message.userMessage = "";
+        scheduleClearMessages();
+        enableIris();
         return;
     }
-
-    const needsSpace = message.userMessage.length > 0 && !message.userMessage.endsWith(" ");
 
     words.forEach((word, index) => {
         const wordSpan = document.createElement("span");
         wordSpan.classList.add("iris-speaking-word");
-        const needsLeadingSpace = index === 0 ? needsSpace : true;
-        if (needsLeadingSpace) {
+        if (index > 0) {
             message.textContainer.appendChild(document.createTextNode(" "));
         }
         wordSpan.textContent = word;
@@ -274,12 +275,12 @@ function appendSpeaking(appendMessage) {
         message.textContainer.appendChild(wordSpan);
     });
 
-    message.userMessage = `${message.userMessage}${needsSpace ? " " : ""}${words.join(" ")}`;
+    message.userMessage = words.join(" ");
     scheduleClearMessages();
     enableIris();
 }
 
-function disableIris(sendSleepMessage = false) {
+function disableIris(sendKillMessage = false) {
     if (irisTimeout) {
         clearTimeout(irisTimeout);
         irisTimeout = null;
@@ -290,18 +291,14 @@ function disableIris(sendSleepMessage = false) {
     orb.style.animation = "border-unpulse 0.7s ease-out forwards";
     container.classList.remove("iris-active");
 
-    if (currentThinkingUserMessage) {
-        removeMessage(currentThinkingUserMessage);
-        currentThinkingUserMessage = null;
-    }
+    removeAllMessages();
 
-    if (sendSleepMessage) {
-        chrome.runtime.sendMessage({ type: "SLEEP_DETECTED" });
+    if (sendKillMessage) {
+        chrome.runtime.sendMessage({ type: "KILL" });
     }
 }
 
 function enableIris() {
-    lastMessage = "";
     if (!irisTimeout) {
         const container = shadow.getElementById("iris-container");
         const orb = shadow.getElementById("iris-orb");
@@ -314,10 +311,10 @@ function enableIris() {
             }
         }, 300);
         beginThinking(true);
-        irisTimeout = setTimeout(() => disableIris(true), 5000);
+        irisTimeout = setTimeout(() => disableIris(true), 15000);
     } else { // Reset timeout, user is still speaking
         clearTimeout(irisTimeout);
-        irisTimeout = setTimeout(() => disableIris(true), 5000);
+        irisTimeout = setTimeout(() => disableIris(true), 15000);
     }
 }
 

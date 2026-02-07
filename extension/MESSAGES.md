@@ -16,7 +16,7 @@ Content script confirms the chunk has been recieved. If this isn't recieved, die
 
 Sleep detected but dont send the command
 
-# SLEEP_DETECTED
+# CMD_PROCESS
 
 On click, or empty string read in command chunk.
 Signals program to stop listening for a command and flush/handle the current one
