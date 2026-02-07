@@ -78,10 +78,6 @@
     -webkit-filter: url("#glass-distortion");
 }
 
-#iris-container:hover #iris-orb {
-    animation: spin 1s cubic-bezier(.73, -0.01, .14, 1.01) infinite;
-}
-
 #iris-open {
     opacity: 0;
 }
@@ -103,16 +99,6 @@
     left: 50%;
     translate: -50% -50%;
     pointer-events: none;
-}
-
-@keyframes spin {
-    0% {
-        rotate: 0deg;
-    }
-
-    100% {
-        rotate: 360deg;
-    }
 }
 
 @keyframes border-pulse {
