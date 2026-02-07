@@ -37,17 +37,7 @@ function createIris() {
     const container = shadow.getElementById("iris-container");
     const orb = shadow.getElementById("iris-orb");
     container.addEventListener("click", () => {
-        const active = container.classList.toggle("iris-active");
-        if (active) {
-            orb.style.animation = "border-pulse 0.3s ease-out forwards";
-            setTimeout(() => {
-                if (container.classList.contains("iris-active")) {
-                    orb.style.animation = "border-glow 2s ease-out infinite";
-                }
-            }, 500);
-        } else {
-            orb.style.animation = "border-unpulse 0.7s ease-out forwards";
-        }
+        onAwake();
     });
 
     // const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -91,11 +81,28 @@ function createIris() {
     //     recognition.start();
     // }
 
-    chrome.runtime.onMessage.addListener((msg) => {
-        if (msg.type === "VOICE_COMMAND") {
-            console.log("Voice command received in content script:", msg.command);
+    chrome.runtime.onMessage.addListener(async (msg) => {
+        if (msg.type === "WAKE_DETECTED") {
+            console.log("Wake word detected in content script, activating Iris UI");
+            await onAwake();
         }
     });
+}
+
+async function onAwake() {
+    const container = shadow.getElementById("iris-container");
+    const orb = shadow.getElementById("iris-orb");
+    const active = container.classList.toggle("iris-active");
+    if (active) {
+        orb.style.animation = "border-pulse 0.3s ease-out forwards";
+        setTimeout(() => {
+            if (container.classList.contains("iris-active")) {
+                orb.style.animation = "border-glow 2s ease-out infinite";
+            }
+        }, 500);
+    } else {
+        orb.style.animation = "border-unpulse 0.7s ease-out forwards";
+    }
 }
 
 initDom();

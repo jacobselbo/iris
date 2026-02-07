@@ -58,7 +58,7 @@
     top: 50%;
     left: 50%;
     translate: -50% -50%;
-    pointer-events: auto;
+    pointer-events: none;
 }
 
 @keyframes spin {

@@ -11,7 +11,9 @@
     "identity",
     "storage",
     "media",
-    "offscreen"
+    "offscreen",
+    "microphone",
+    "audioCapture"
   ],
   "host_permissions": [
     "https://*.execute-api.*.amazonaws.com/*",
@@ -42,12 +44,13 @@
       "resources": [
         "icons/eye-open.svg",
         "icons/eye-close.svg",
-        "styles.css"
+        "styles.css",
+        "config.js"
       ],
       "matches": ["https://*/*", "http://*/*"]
     }
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js", "type": "module" 
   }
 }

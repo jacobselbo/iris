@@ -1,4 +1,4 @@
-export default CONFIG = {
+const CONFIG = {
     API_BASE: 'https://e6xo591ys4.execute-api.us-east-2.amazonaws.com/prod',
     ENDPOINTS: {
         GMAIL_SEARCH: '/gmail/search',
