@@ -1,3 +1,5 @@
+import { initAuth } from "./auth.js";
+
 async function createOffscreen() {
   const existing = await chrome.offscreen.hasDocument();
   if (existing) return;
@@ -22,4 +24,8 @@ chrome.runtime.onMessage.addListener(async (msg) => {
         chrome.tabs.sendMessage(tabs[0].id, { type: "WAKE_DETECTED" });
     });
   }
+});
+
+initAuth().catch((error) => {
+  console.error("Error during authentication initialization:", error);
 });

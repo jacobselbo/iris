@@ -1,3 +1,5 @@
+import { loadGoogleInformation } from "./api.js";
+
 const state = {
     user: null,
     authToken: null,
@@ -36,8 +38,8 @@ async function refreshSignInGoogle() {
 async function refreshToken() {
     if (state.authToken) {
         await new Promise((resolve) => {
-        chrome.identity.removeCachedAuthToken({ token: state.authToken }, resolve);
-      });
+          chrome.identity.removeCachedAuthToken({ token: state.authToken }, resolve);
+        });
     }
 
     const newToken = await refreshSignInGoogle();
@@ -52,5 +54,21 @@ async function initAuth() {
 
     await chrome.storage.local.set({ authToken: token });
 
-    await loadGoogleInformation();
+    await new Promise((resolve, reject) => { 
+      loadGoogleInformation(state).then(resolve)
+      .catch(() => {
+        console.log("Failed to load user info with current token, attempting to refresh token...");
+        // If loading user info fails, try refreshing the token and loading again
+        refreshToken().then(() => {
+          loadGoogleInformation(state).then(resolve).catch(reject);
+        }).catch(reject);
+      }); 
+    }).catch((error) => {
+      console.error("Error during authentication initialization:", error);
+      throw new Error('Authentication failed. Please sign in again.');
+    });
+
+    console.log("User signed in with Google, token stored, and information loaded.");
 }
+
+export { initAuth, refreshToken };

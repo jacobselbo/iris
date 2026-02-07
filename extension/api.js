@@ -1,4 +1,5 @@
-async function loadGoogleInformation() {
+
+async function loadGoogleInformation(state) {
     try {
         const response = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
             headers: {
@@ -18,3 +19,5 @@ async function loadGoogleInformation() {
         throw new Error('Session expired. Please sign in again.');
     }
 }
+
+export { loadGoogleInformation };
