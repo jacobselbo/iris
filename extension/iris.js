@@ -6,6 +6,7 @@ let nextMessageId = 0;
 let clearMessagesTimeout = null;
 let currentThinkingUserMessage = null;
 let currentThinkingSystemMessage = null;
+let lastMessage = Date.now();
 
 function removeMessage(message) {
     if (message != null) {
@@ -95,7 +96,7 @@ function createMessage(message, user) {
     chatWindow.appendChild(messageElement);
     const messageId = nextMessageId;
     nextMessageId++;
-    const messageObject = { id: messageId, message, user, element: messageElement, interval: null };
+    const messageObject = { id: messageId, message: message, user: user, element: messageElement, interval: null, userMessage: "" };
     messageHistory.push(messageObject);
 
     requestAnimationFrame(() => {
@@ -137,13 +138,22 @@ async function beginThinking(user) {
         removeMessage(currentThinkingSystemMessage);
     }
 
-    const message = createMessage(".", user);
+    const message = createMessage("...", user);
+    let num = 1;
+
+    const textContainer = document.createElement("span");
+    textContainer.classList.add("iris-speaking-text");
+    const dotsContainer = document.createElement("span");
+    dotsContainer.classList.add("iris-thinking-dots");
+    dotsContainer.textContent = "...";
+    message.element.textContent = "";
+    message.element.append(textContainer, dotsContainer);
+    message.textContainer = textContainer;
+    message.dotsContainer = dotsContainer;
 
     const interval = setInterval(() => {
-        message.element.textContent += ".";
-        if (message.element.textContent.length > 3) {
-            message.element.textContent = ".";
-        }
+        dotsContainer.textContent = ".".repeat(num);
+        num = num >= 3 ? 1 : num + 1;
     }, 500);
 
     message.interval = interval;
@@ -203,48 +213,8 @@ function createIris() {
         chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
     });
 
-    // const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    // if (!SpeechRecognition) {
-    //     console.error("Your browser does not support the Web Speech API");
-    // } else {
-    //     const recognition = new SpeechRecognition();
-    //     recognition.continuous = true; // Listen continuously
-    //     recognition.interimResults = false; // Only return final results
-
-    //     recognition.onstart = () => {
-    //         console.log("Listening for keywords...");
-    //     };
-
-    //     recognition.onresult = (event) => {
-    //         const last = event.results.length - 1;
-    //         // Get the latest transcribed text
-    //         const command = event.results[last][0].transcript.toLowerCase().trim();
-
-    //         console.log('Heard:', command);
-
-    //         // Check for specific keywords
-    //         if (command.includes("hello")) {
-    //             console.log("Keyword 'hello' detected! Executing command.");
-    //             // Add your action here
-    //         }
-    //     };
-
-    //     recognition.onerror = (event) => {
-    //         console.error("Speech recognition error:", event.error);
-    //     };
-
-    //     recognition.onend = () => {
-    //         console.log("Listening stopped. Restarting...");
-    //         // Optional: automatically restart listening
-    //         recognition.start();
-    //     };
-
-    //     // Start the speech recognition
-    //     recognition.start();
-    // }
-
     chrome.runtime.onMessage.addListener(async (msg) => {
+        console.log(msg);
         if (msg.type === "WAKE_DETECTED") {
             console.log("Wake word detected in content script, activating Iris UI");
             if (!irisTimeout) {
@@ -252,11 +222,64 @@ function createIris() {
             } else {
                 disableIris();
             }
+        } else if (msg.type === "SLEEP_DETECTED" || msg.type === "KILL") {
+            console.log("Sleep word detected in content script, deactivating Iris UI");
+            disableIris();
+        } else if (msg.type === "COMMAND_CHUNK") {
+            if (currentThinkingUserMessage) {
+                currentThinkingUserMessage.textContainer.textContent = msg.txt;
+                lastMessage = Date.now();
+            }
+            chrome.runtime.sendMessage({ type: "CHUNK_RECEIVED" })
+            enableIris();
+            scheduleClearMessages();
         }
     });
 }
 
-function disableIris() {
+function appendSpeaking(appendMessage) {
+    if (!currentThinkingUserMessage || !appendMessage) {
+        return;
+    }
+
+    const message = currentThinkingUserMessage;
+    if (!message.textContainer) {
+        const textContainer = document.createElement("span");
+        textContainer.classList.add("iris-speaking-text");
+        const dotsContainer = document.createElement("span");
+        dotsContainer.classList.add("iris-thinking-dots");
+        dotsContainer.textContent = "...";
+        message.element.textContent = "";
+        message.element.append(textContainer, dotsContainer);
+        message.textContainer = textContainer;
+        message.dotsContainer = dotsContainer;
+    }
+
+    const words = appendMessage.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+        return;
+    }
+
+    const needsSpace = message.userMessage.length > 0 && !message.userMessage.endsWith(" ");
+
+    words.forEach((word, index) => {
+        const wordSpan = document.createElement("span");
+        wordSpan.classList.add("iris-speaking-word");
+        const needsLeadingSpace = index === 0 ? needsSpace : true;
+        if (needsLeadingSpace) {
+            message.textContainer.appendChild(document.createTextNode(" "));
+        }
+        wordSpan.textContent = word;
+        wordSpan.style.animationDelay = `${index * 80}ms`;
+        message.textContainer.appendChild(wordSpan);
+    });
+
+    message.userMessage = `${message.userMessage}${needsSpace ? " " : ""}${words.join(" ")}`;
+    scheduleClearMessages();
+    enableIris();
+}
+
+function disableIris(sendSleepMessage = false) {
     if (irisTimeout) {
         clearTimeout(irisTimeout);
         irisTimeout = null;
@@ -271,9 +294,14 @@ function disableIris() {
         removeMessage(currentThinkingUserMessage);
         currentThinkingUserMessage = null;
     }
+
+    if (sendSleepMessage) {
+        chrome.runtime.sendMessage({ type: "SLEEP_DETECTED" });
+    }
 }
 
 function enableIris() {
+    lastMessage = "";
     if (!irisTimeout) {
         const container = shadow.getElementById("iris-container");
         const orb = shadow.getElementById("iris-orb");
@@ -286,7 +314,10 @@ function enableIris() {
             }
         }, 300);
         beginThinking(true);
-        irisTimeout = setTimeout(disableIris, 5000);
+        irisTimeout = setTimeout(() => disableIris(true), 5000);
+    } else { // Reset timeout, user is still speaking
+        clearTimeout(irisTimeout);
+        irisTimeout = setTimeout(() => disableIris(true), 5000);
     }
 }
 

@@ -19,11 +19,13 @@ chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type === "WAKE_DETECTED") {
     // Convert back to Blob if needed
     console.log("I'm exploding everywhere");
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (!tabs[0]) return;
-        chrome.tabs.sendMessage(tabs[0].id, { type: "WAKE_DETECTED" });
-    });
   }
+
+
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    if (!tabs[0]) return;
+    chrome.tabs.sendMessage(tabs[0].id, msg);
+  });
 });
 
 initAuth().catch((error) => {
