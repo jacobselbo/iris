@@ -9,6 +9,7 @@ const CONFIG = {
         DOCS_CREATE: '/docs/create',
         DOCS_LIST: '/docs/list',
         STT_TRANSCRIBE: '/stt/transcribe',
+        TTS: '/tts',
         PLAN: '/plan'
     },
 
