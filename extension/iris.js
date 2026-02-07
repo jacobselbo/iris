@@ -150,14 +150,12 @@ async function beginThinking(user) {
     message.textContainer = textContainer;
     message.dotsContainer = dotsContainer;
 
-    // const interval = setInterval(() => {
-    //     message.element.textContent += ".";
-    //     if (message.element.textContent.length > 3) {
-    //         message.element.textContent = ".";
-    //     }
-    // }, 500);
+    const interval = setInterval(() => {
+        dotsContainer.textContent = ".".repeat(num);
+        num = num >= 3 ? 1 : num + 1;
+    }, 500);
 
-    // message.interval = interval;
+    message.interval = interval;
 
     if (user) {
         currentThinkingUserMessage = message;
@@ -280,7 +278,7 @@ function appendSpeaking(appendMessage) {
     enableIris();
 }
 
-function disableIris() {
+function disableIris(sendSleepMessage = false) {
     if (irisTimeout) {
         clearTimeout(irisTimeout);
         irisTimeout = null;
@@ -294,6 +292,10 @@ function disableIris() {
     if (currentThinkingUserMessage) {
         removeMessage(currentThinkingUserMessage);
         currentThinkingUserMessage = null;
+    }
+
+    if (sendSleepMessage) {
+        chrome.runtime.sendMessage({ type: "SLEEP_DETECTED" });
     }
 }
 
@@ -310,10 +312,10 @@ function enableIris() {
             }
         }, 300);
         beginThinking(true);
-        irisTimeout = setTimeout(disableIris, 5000);
+        irisTimeout = setTimeout(() => disableIris(true), 5000);
     } else { // Reset timeout, user is still speaking
         clearTimeout(irisTimeout);
-        irisTimeout = setTimeout(disableIris, 5000);
+        irisTimeout = setTimeout(() => disableIris(true), 5000);
     }
 }
 
