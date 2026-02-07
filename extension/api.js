@@ -15,6 +15,7 @@ async function fetchWithRetry(url, options = {}, retries = CONFIG.RETRY_ATTEMPTS
                 if (response.status === 401) {
                     await refreshToken();
                 }
+                console.error(response)
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
             return await response.json();
@@ -126,6 +127,17 @@ async function fetchCalendarSummary(events) {
         })
     });
     return data.digest;
+}
+
+async function fetchCalendarEventSummary(event) {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.CALENDAR_SUMMARIZE, {
+        method: 'POST',
+        body: JSON.stringify({
+            mode: 'individual',
+            event: event
+        })
+    });
+    return data.summary;
 }
 
 /* CONTACTS */
@@ -252,8 +264,14 @@ async function executeCalendarList(parameters) {
         return;
     }
 
+    if (events.length === 1) {
+        const summary = await fetchCalendarEventSummary(events[0]);
+        await sendSystemMessage(summary?.summary_text || 'Here is your event summary.');
+        return;
+    }
+
     const summary = await fetchCalendarSummary(events);
-    await sendSystemMessage(summary.overview || 'Here is your schedule overview.');
+    await sendSystemMessage(summary?.overview || 'Here is your schedule overview.');
 }
 
 async function executeDocsCreate(parameters) {
