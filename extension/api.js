@@ -54,30 +54,39 @@ async function loadGoogleInformation(state) {
 /* GMAIL */
 
 async function fetchEmails(query = '', maxResults = 5) {
-    const response = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.GMAIL_SEARCH, {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.GMAIL_SEARCH, {
         method: 'POST',
         body: JSON.stringify({
             query: query,
             maxResults: maxResults
         })
     });
-    const data = await response.json();
-
     state.currentEmails = data.emails;
     return data.emails;
 }
 
+async function fetchEmailSummary(emails) {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.GMAIL_SUMMARIZE, {
+        method: 'POST',
+        body: JSON.stringify({
+            mode: 'digest',
+            emails: emails
+        })
+    });
+    return data.digest;
+}
+
+
 /* DOCUMENTS */
 
 async function fetchDocuments(maxResults = 10, orderBy = 'modifiedTime desc') {
-    const response = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.DOCS_LIST, {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.DOCS_LIST, {
         method: 'POST',
         body: JSON.stringify({
             maxResults,
             orderBy
         })
     });
-    const data = await response.json();
     state.currentDocuments = data.documents;
     return data.documents;
 }
@@ -85,7 +94,7 @@ async function fetchDocuments(maxResults = 10, orderBy = 'modifiedTime desc') {
 /* CALENDAR EVENTS */
 
 async function fetchCalendarEvents(timeMin, timeMax, maxResults = 10) {
-    const response = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.CALENDAR_LIST, {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.CALENDAR_LIST, {
         method: 'POST',
         body: JSON.stringify({
             timeMin,
@@ -93,7 +102,6 @@ async function fetchCalendarEvents(timeMin, timeMax, maxResults = 10) {
             maxResults
         })
     });
-    const data = await response.json();
     state.currentEvents = data.events;
     return data.events;
 }
@@ -101,14 +109,13 @@ async function fetchCalendarEvents(timeMin, timeMax, maxResults = 10) {
 /* CONTACTS */
 
 async function fetchContacts(name, maxResults = 10) {
-    const response = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.CONTACTS_SEARCH, {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.CONTACTS_SEARCH, {
         method: 'POST',
         body: JSON.stringify({
             name,
             maxResults
         })
     });
-    const data = await response.json();
     state.currentContacts = data.contacts;
     return data.contacts;
 }
@@ -116,15 +123,70 @@ async function fetchContacts(name, maxResults = 10) {
 /* PLANNING */
 
 async function fetchPlan(prompt) {
-    const response = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.PLAN, {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.PLAN, {
         method: 'POST',
         body: JSON.stringify({
             transcript: prompt,
             userName: state.userName
         })
     });
-    const data = await response.json();
     return data.plan;
 }
 
-export { loadGoogleInformation, fetchEmails, fetchDocuments, fetchCalendarEvents, fetchContacts, fetchPlan };
+/* GMAIL TOOLS */
+async function executeGmailSearch(parameters) {
+    const query = parameters.query || '';
+    const maxResults = parameters.maxResults || CONFIG.DEFAULT_EMAIL_COUNT;
+
+    console.log(`📧 Fetching emails: query="${query}", maxResults=${maxResults}`);
+
+    const emails = await fetchEmails(query, maxResults);
+    const summary = await fetchEmailSummary(emails);
+
+    console.log(summary);
+
+    chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: summary.overall_summary });
+}
+
+async function executePlan(plan) {
+    if (plan.confidence < 0.5) {
+        chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: "I'm not confident enough to execute that command. Can you please retry?" });
+        return;
+    }
+
+    switch (plan.tool) {
+        case 'gmail_search':
+            await executeGmailSearch(plan.parameters);
+            break;
+
+        case 'gmail_send':
+            await executeGmailSend(plan.parameters);
+            break;
+
+        case 'calendar_create':
+            await executeCalendarCreate(plan.parameters);
+            break;
+
+        case 'calendar_list':
+            await executeCalendarList(plan.parameters);
+            break;
+
+        case 'docs_create':
+            await executeDocsCreate(plan.parameters);
+            break;
+
+        case 'docs_list':
+            await executeDocsList(plan.parameters);
+            break;
+
+        case 'unknown':
+            const reasoningText = plan.reasoning ? `: ${plan.reasoning}` : '';
+            chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: "I didn't understand that command. Can you please retry?" });
+            break;
+
+        default:
+            chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: "I didn't understand that command. Can you please retry?" });
+    }
+}
+
+export { loadGoogleInformation, executePlan, fetchPlan };

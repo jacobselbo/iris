@@ -224,6 +224,10 @@ function createIris() {
             scheduleClearMessages();
         } else if (msg.type == "CMD_PROCESS") {
             processCommand(msg.txt);
+        } else if (msg.type == "SYSTEM_MESSAGE") {
+            createMessage(msg.message, false);
+            enableIris();
+            scheduleClearMessages();
         }
     });
 }
@@ -237,6 +241,8 @@ function processCommand(msg) {
     currentThinkingUserMessage = null;
 
     beginThinking(false);
+    enableIris();
+    scheduleClearMessages();
 }
 
 function setSpeakingText(text) {

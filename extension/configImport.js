@@ -3,12 +3,14 @@ const CONFIG = {
     ENDPOINTS: {
         GMAIL_SEARCH: '/gmail/search',
         GMAIL_SEND: '/gmail/send',
+        GMAIL_SUMMARIZE: '/summarize',
         CONTACTS_SEARCH: '/contacts/search',
         CALENDAR_CREATE: '/calendar/create',
         CALENDAR_LIST: '/calendar/list',
         DOCS_CREATE: '/docs/create',
         DOCS_LIST: '/docs/list',
         STT_TRANSCRIBE: '/stt/transcribe',
+        TTS: '/tts',
         PLAN: '/plan'
     },
 

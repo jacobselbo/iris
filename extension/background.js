@@ -1,3 +1,4 @@
+import { fetchPlan, executePlan } from "./api.js";
 import { initAuth } from "./auth.js";
 import { CONFIG } from "./config.js";
 
@@ -16,7 +17,7 @@ chrome.runtime.onInstalled.addListener(() => {
   createOffscreen();
 });
 
-chrome.runtime.onMessage.addListener((msg, _, responder) => {
+chrome.runtime.onMessage.addListener(async (msg, _, responder) => {
   if (msg.type === "WAKE_DETECTED") {
     // Convert back to Blob if needed
     console.log("I'm exploding everywhere");
@@ -26,13 +27,22 @@ chrome.runtime.onMessage.addListener((msg, _, responder) => {
     responder({ success: true, config: CONFIG });
     console.log("Sent config:", CONFIG);
     return true; // Important to return here to avoid sending multiple responses
-  }    
-
+  }
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (!tabs[0]) return;
     chrome.tabs.sendMessage(tabs[0].id, msg);
   });
+
+  console.log(msg);
+
+  if (msg.type == "CMD_PROCESS") {
+    const plan = await fetchPlan(msg.txt);
+
+    console.log("📝 Generated Plan:", plan);
+
+    await executePlan(plan)
+  }
 });
 
 initAuth().catch((error) => {
