@@ -1,4 +1,33 @@
 let shadow;
+let chatWindow;
+let messageHistory = [];
+let nextMessageId = 0;
+let clearMessagesTimeout = null;
+
+function scheduleClearMessages() {
+    if (clearMessagesTimeout) {
+        clearTimeout(clearMessagesTimeout);
+    }
+
+    clearMessagesTimeout = setTimeout(() => {
+        const messagesToRemove = messageHistory.slice();
+        messageHistory = [];
+
+        messagesToRemove.forEach((entry) => {
+            const element = entry.element;
+            if (!element || !element.isConnected) {
+                return;
+            }
+
+            element.classList.add("iris-message-exit");
+            const removeMessage = () => {
+                element.removeEventListener("transitionend", removeMessage);
+                element.remove();
+            };
+            element.addEventListener("transitionend", removeMessage, { once: true });
+        });
+    }, 5000);
+}
 
 function initDom() {
     // shadow dom to please avoid global html
@@ -16,7 +45,67 @@ function initDom() {
  * @param {boolean} user TRUE = user message, FALSE = Iris message 
  */
 function createMessage(message, user) {
+    const existingMessages = Array.from(chatWindow.children);
+    const previousPositions = new Map();
+    existingMessages.forEach((element) => {
+        previousPositions.set(element, element.getBoundingClientRect());
+    });
 
+    let messageElement = document.createElement("div");
+
+    messageElement.classList.add("iris-message");
+
+    if (user) {
+        messageElement.classList.add("iris-message-left");
+    } else {
+        messageElement.classList.add("iris-message-right");
+    }
+
+    if (messageHistory.length > 0 && messageHistory[messageHistory.length - 1].user != user) {
+        messageElement.style.marginTop = "0.5em";
+    } else {
+        messageElement.style.marginTop = "0.2em";
+    }
+
+    messageElement.textContent = message;
+    chatWindow.appendChild(messageElement);
+    const messageId = nextMessageId++;
+    messageHistory.push({ id: messageId, message, user, element: messageElement });
+
+    requestAnimationFrame(() => {
+        const deltas = new Map();
+
+        existingMessages.forEach((element) => {
+            const previous = previousPositions.get(element);
+            const next = element.getBoundingClientRect();
+            const deltaY = previous.top - next.top;
+
+            if (Math.abs(deltaY) > 0.5) {
+                deltas.set(element, deltaY);
+                element.style.transition = "transform 0s";
+                element.style.transform = `translateY(${deltaY}px)`;
+            }
+        });
+
+        void chatWindow.offsetHeight;
+
+        requestAnimationFrame(() => {
+            deltas.forEach((deltaY, element) => {
+                element.style.transition = "transform 320ms ease";
+                element.style.transform = "";
+            });
+
+            messageElement.classList.add("iris-message-enter");
+        });
+    });
+
+    scheduleClearMessages();
+}
+
+function createChatWindow() {
+    chatWindow = document.createElement("div");
+    chatWindow.classList.add("iris-chat-window");
+    shadow.appendChild(chatWindow);
 }
 
 /**
@@ -101,3 +190,4 @@ function createIris() {
 initDom();
 // Initialize iris thingy on the webpage B)
 createIris();
+createChatWindow();
