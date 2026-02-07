@@ -24,3 +24,7 @@ Signals program to stop listening for a command and flush/handle the current one
 # TOGGLE_STREAM
 
 Toggle whether or not to listen to the microphone
+
+# GET_CONFIG
+Sends a request for the config with a callback provided taking a response, the response
+will contain { config } and will return the config js file.

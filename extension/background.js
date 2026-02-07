@@ -1,4 +1,5 @@
 import { initAuth } from "./auth.js";
+import { CONFIG } from "./config.js";
 
 async function createOffscreen() {
   const existing = await chrome.offscreen.hasDocument();
@@ -15,13 +16,17 @@ chrome.runtime.onInstalled.addListener(() => {
   createOffscreen();
 });
 
-chrome.runtime.onMessage.addListener(async (msg) => {
+chrome.runtime.onMessage.addListener((msg, _, responder) => {
   if (msg.type === "WAKE_DETECTED") {
     // Convert back to Blob if needed
     console.log("I'm exploding everywhere");
   } else if (msg.type === "CMD_PROCESS") {
     console.log(msg.txt);
-  }
+  } else if (msg.type === "GET_CONFIG") {
+    responder({ success: true, config: CONFIG });
+    console.log("Sent config:", CONFIG);
+    return true; // Important to return here to avoid sending multiple responses
+  }    
 
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {

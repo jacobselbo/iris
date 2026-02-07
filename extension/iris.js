@@ -6,6 +6,8 @@ let nextMessageId = 0;
 let clearMessagesTimeout = null;
 let currentThinkingUserMessage = null;
 let currentThinkingSystemMessage = null;
+let CONFIG = null;
+let API_BASE_URL = null;
 
 function removeMessage(message) {
     if (message != null) {
@@ -227,6 +229,7 @@ function createIris() {
 }
 
 function processCommand(msg) {
+    
     clearInterval(currentThinkingUserMessage.interval);
     currentThinkingUserMessage.textContainer.textContent = currentThinkingUserMessage.userMessage;
     currentThinkingUserMessage.dotsContainer.remove();
@@ -318,7 +321,82 @@ function enableIris() {
     }
 }
 
+function base64ToBlob(base64, mimeType = "application/octet-stream") {
+  const binary = atob(base64); // decode base64
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  return new Blob([bytes], { type: mimeType });
+}
+
+
+// TTS Example:
+// awaitTTS(msg)
+//     .then(() => console.log("TTS playback finished"))
+//     .catch((error) => console.error("TTS error:", error));
+async function awaitTTS(text) {
+    try {
+        const response = await fetch(API_BASE_URL + CONFIG.ENDPOINTS.TTS, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text })
+        });
+
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || `TTS API error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        if (!data.success) {
+            throw new Error(data.error || 'TTS failed');
+        }
+        
+        /*
+         * {
+         *     "success": true,
+         *     "audio_base64": "base64_encoded_audio...",
+         *     "audio_size_bytes": 12345,
+         *     "format": "mp3"
+         * }
+         */
+        const audioBase64 = data.audio_base64;
+        const audioFormat = data.format || 'mp3';
+        const audioBlob = base64ToBlob(audioBase64, `audio/${audioFormat}`);
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const audio = new Audio(audioUrl);
+        audio.play();
+
+         // Clean up the object URL after the audio has finished playing
+        audio.addEventListener('ended', () => {
+            URL.revokeObjectURL(audioUrl);
+        });
+    } catch (error) {
+        console.error("Error fetching TTS:", error);
+    }
+}
+
+function fetchConfig() {
+    chrome.runtime.sendMessage({ type: "GET_CONFIG" }, (response) => {
+        console.log("Config response:", response);
+        if (response && response.success) {
+            CONFIG = response.config;
+            API_BASE_URL = CONFIG.API_BASE;
+        } else {
+            console.error("Failed to fetch config:", response?.error || "Unknown error");
+        }
+    });
+}
+
 initDom();
+fetchConfig();
 // Initialize iris thingy on the webpage B)
 createIris();
 createChatWindow();

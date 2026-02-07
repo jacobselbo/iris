@@ -31,3 +31,6 @@ const CONFIG = {
     MAX_RECORDING_TIME_MS: 60000,  // 1 minute
     DEFAULT_EMAIL_COUNT: 5
 }
+
+// only export if module system is available (for testing)
+export { CONFIG };

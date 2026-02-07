@@ -1,3 +1,4 @@
+import { CONFIG } from "./config.js";
 const API_BASE_URL = CONFIG.API_BASE;
 
 let mediaStream;
@@ -8,6 +9,7 @@ let paused = false;
 let lastMessage = "";
 let clientReceived = false;
 const MIN_SPEECH_RMS = 0.02;
+let audioBufferQueue = [];
 
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type === "TOGGLE_STREAM") {
@@ -55,10 +57,10 @@ async function startAudioStream() {
     source.connect(processor);
     processor.connect(audioContext.destination);
 
-    let audioBufferQueue = [];
     let lastSentTime = Date.now();
     const ASLEEP_CHUNK_MS = 1200;
     const AWAKE_CHUNK_MS = 2000;
+    audioBufferQueue = [];
 
     processor.onaudioprocess = async (e) => {
         const inputData = e.inputBuffer.getChannelData(0);
@@ -71,20 +73,8 @@ async function startAudioStream() {
               audioBufferQueue = [];
             lastSentTime = now;
 
-            if (!isSpeechLoudEnough(merged)) {
-              audioBufferQueue = [];
-
-              if (awake) {
-                if (lastMessage === transcript && !paused) {
-                  paused = true
-                } else if (paused) {
-                  chrome.runtime.sendMessage({ type: "CMD_PROCESS", txt: transcript });
-                  asleepen();
-                }
-              }
-
+            if (!isSpeechLoudEnough(merged) && !awake)
               return;
-            }
 
             const audioBlob = float32ToWaveBlob(merged, audioContext.sampleRate);
 
@@ -252,7 +242,7 @@ async function processWakeCommand(audioBlob) {
         return [detected, transcript];
     } catch (err) {
         console.error("Error processing wake command:", err);
-        return false;
+        return [false, null];
     }
 }
 
