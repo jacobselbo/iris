@@ -76,6 +76,17 @@ async function fetchEmailSummary(emails) {
     return data.digest;
 }
 
+async function fetchDocsSummary(docs) {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.DOCS_SUMMARIZE, {
+        method: 'POST',
+        body: JSON.stringify({
+            mode: 'digest',
+            docs: docs
+        })
+    });
+    return data.digest;
+}
+
 
 /* DOCUMENTS */
 
@@ -106,6 +117,17 @@ async function fetchCalendarEvents(timeMin, timeMax, maxResults = 10) {
     return data.events;
 }
 
+async function fetchCalendarSummary(events) {
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.CALENDAR_SUMMARIZE, {
+        method: 'POST',
+        body: JSON.stringify({
+            mode: 'digest',
+            events: events
+        })
+    });
+    return data.digest;
+}
+
 /* CONTACTS */
 
 async function fetchContacts(name, maxResults = 10) {
@@ -133,6 +155,25 @@ async function fetchPlan(prompt) {
     return data.plan;
 }
 
+async function sendSystemMessage(message) {
+    if (!message) {
+        return;
+    }
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        if (!tabs[0]) return;
+        chrome.tabs.sendMessage(tabs[0].id, { type: "SYSTEM_MESSAGE", message });
+    });
+}
+
+function isValidEmail(value) {
+    if (!value) {
+        return false;
+    }
+
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 /* GMAIL TOOLS */
 async function executeGmailSearch(parameters) {
     const query = parameters.query || '';
@@ -145,12 +186,123 @@ async function executeGmailSearch(parameters) {
 
     console.log(summary);
 
-    chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: summary.overall_summary });
+    await sendSystemMessage(summary.overall_summary);
+}
+
+async function executeGmailSend(parameters) {
+    let to = parameters.to || '';
+    const subject = parameters.subject || '';
+    const body = parameters.body || '';
+
+    if (!isValidEmail(to)) {
+        const contacts = await fetchContacts(to, 5);
+        const resolved = contacts && contacts.length > 0 ? contacts[0].email : '';
+        if (!resolved) {
+            await sendSystemMessage(`I couldn't find a contact for "${to}".`);
+            return;
+        }
+        to = resolved;
+    }
+
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.GMAIL_SEND, {
+        method: 'POST',
+        body: JSON.stringify({
+            to,
+            subject,
+            body
+        })
+    });
+
+    const message = data.message || (to ? `Email sent to ${to}.` : 'Email sent.');
+    await sendSystemMessage(message);
+}
+
+async function executeCalendarCreate(parameters) {
+    const summary = parameters.summary || '';
+    const start = parameters.start || '';
+    const end = parameters.end || '';
+    const description = parameters.description || '';
+    const attendees = parameters.attendees || [];
+    const location = parameters.location || '';
+
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.CALENDAR_CREATE, {
+        method: 'POST',
+        body: JSON.stringify({
+            summary,
+            start,
+            end,
+            description,
+            attendees,
+            location
+        })
+    });
+
+    const message = data.message || (summary ? `Event "${summary}" created.` : 'Event created.');
+    await sendSystemMessage(message);
+}
+
+async function executeCalendarList(parameters) {
+    const timeMin = parameters.timeMin;
+    const timeMax = parameters.timeMax;
+    const maxResults = parameters.maxResults || 10;
+
+    const events = await fetchCalendarEvents(timeMin, timeMax, maxResults);
+    if (!events || events.length === 0) {
+        await sendSystemMessage('No events found for that range.');
+        return;
+    }
+
+    const summary = await fetchCalendarSummary(events);
+    await sendSystemMessage(summary.overview || 'Here is your schedule overview.');
+}
+
+async function executeDocsCreate(parameters) {
+    const title = parameters.title || '';
+    const content = parameters.content || '';
+
+    const data = await fetchWithRetry(CONFIG.API_BASE + CONFIG.ENDPOINTS.DOCS_CREATE, {
+        method: 'POST',
+        body: JSON.stringify({
+            title,
+            content
+        })
+    });
+
+    const message = data.message || (title ? `Document "${title}" created.` : 'Document created.');
+    await sendSystemMessage(message);
+}
+
+async function executeDocsList(parameters) {
+    const maxResults = parameters.maxResults || 10;
+    const orderBy = parameters.orderBy || 'modifiedTime desc';
+
+    const docs = await fetchDocuments(maxResults, orderBy);
+    if (!docs || docs.length === 0) {
+        await sendSystemMessage('No documents found.');
+        return;
+    }
+
+    const summary = await fetchDocsSummary(docs);
+    await sendSystemMessage(summary.overview || 'Here is your document overview.');
+}
+
+async function executeContactsSearch(parameters) {
+    const name = parameters.name || '';
+    const maxResults = parameters.maxResults || 5;
+
+    const contacts = await fetchContacts(name, maxResults);
+    if (!contacts || contacts.length === 0) {
+        await sendSystemMessage('No contacts found.');
+        return;
+    }
+
+    const preview = contacts.slice(0, 3).map((contact) => `${contact.name}: ${contact.email}`).join('; ');
+    await sendSystemMessage(`Found ${contacts.length} contact(s). ${preview}`);
 }
 
 async function executePlan(plan) {
     if (plan.confidence < 0.5) {
-        chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: "I'm not confident enough to execute that command. Can you please retry?" });
+        await sendSystemMessage("I'm not confident enough to execute that command. Can you please retry?");
         return;
     }
 
@@ -179,13 +331,17 @@ async function executePlan(plan) {
             await executeDocsList(plan.parameters);
             break;
 
+        case 'contacts_search':
+            await executeContactsSearch(plan.parameters);
+            break;
+
         case 'unknown':
             const reasoningText = plan.reasoning ? `: ${plan.reasoning}` : '';
-            chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: "I didn't understand that command. Can you please retry?" });
+            await sendSystemMessage("I didn't understand that command. Can you please retry?");
             break;
 
         default:
-            chrome.runtime.sendMessage({ type: "SYSTEM_MESSAGE", message: "I didn't understand that command. Can you please retry?" });
+            await sendSystemMessage("I didn't understand that command. Can you please retry?");
     }
 }
 

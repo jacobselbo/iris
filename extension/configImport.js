@@ -7,8 +7,10 @@ const CONFIG = {
         CONTACTS_SEARCH: '/contacts/search',
         CALENDAR_CREATE: '/calendar/create',
         CALENDAR_LIST: '/calendar/list',
+        CALENDAR_SUMMARIZE: '/calendar/summarize',
         DOCS_CREATE: '/docs/create',
         DOCS_LIST: '/docs/list',
+        DOCS_SUMMARIZE: '/docs/summarize',
         STT_TRANSCRIBE: '/stt/transcribe',
         TTS: '/tts',
         PLAN: '/plan'

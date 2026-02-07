@@ -43,7 +43,7 @@ function scheduleClearMessages() {
         clearTimeout(clearMessagesTimeout);
     }
 
-    clearMessagesTimeout = setTimeout(removeAllMessages, 15000);
+    clearMessagesTimeout = setTimeout(removeAllMessages, 30000);
 }
 
 function initDom() {
@@ -92,7 +92,22 @@ function createMessage(message, user) {
         messageElement.style.marginTop = "0.2em";
     }
 
-    messageElement.textContent = message;
+    messageElement.textContent = "";
+    const words = String(message).trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+        messageElement.textContent = message;
+    } else {
+        words.forEach((word, index) => {
+            const wordSpan = document.createElement("span");
+            wordSpan.classList.add("iris-speaking-word");
+            if (index > 0) {
+                messageElement.appendChild(document.createTextNode(" "));
+            }
+            wordSpan.textContent = word;
+            wordSpan.style.animationDelay = `${index * 80}ms`;
+            messageElement.appendChild(wordSpan);
+        });
+    }
     chatWindow.appendChild(messageElement);
     const messageId = nextMessageId;
     nextMessageId++;
@@ -201,17 +216,18 @@ function createIris() {
     const orb = shadow.getElementById("iris-orb");
     container.addEventListener("click", () => {
         chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
+
+        if (irisTimeout) {
+            console.log("test")
+            disableIris(true);
+        }
     });
 
     chrome.runtime.onMessage.addListener(async (msg) => {
         console.log(msg);
         if (msg.type === "WAKE_DETECTED") {
             console.log("Wake word detected in content script, activating Iris UI");
-            if (!irisTimeout) {
-                enableIris();
-            } else {
-                disableIris();
-            }
+            enableIris();
         } else if (msg.type === "KILL") {
             console.log("Kill detected, deactivating Iris UI");
             disableIris();
@@ -226,14 +242,22 @@ function createIris() {
             processCommand(msg.txt);
         } else if (msg.type == "SYSTEM_MESSAGE") {
             createMessage(msg.message, false);
+            awaitTTS(msg.message)
+                .then(() => console.log("TTS playback finished"))
+                .catch((error) => console.error("TTS error:", error));
             enableIris();
             scheduleClearMessages();
+
+            setTimeout(() => {
+                chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
+                beginThinking(true);
+            }, 8000)
         }
     });
 }
 
 function processCommand(msg) {
-    
+
     clearInterval(currentThinkingUserMessage.interval);
     currentThinkingUserMessage.textContainer.textContent = currentThinkingUserMessage.userMessage;
     currentThinkingUserMessage.dotsContainer.remove();
@@ -300,6 +324,7 @@ function disableIris(sendKillMessage = false) {
     orb.style.animation = "border-unpulse 0.7s ease-out forwards";
     container.classList.remove("iris-active");
 
+
     removeAllMessages();
 
     if (sendKillMessage) {
@@ -320,23 +345,23 @@ function enableIris() {
             }
         }, 300);
         beginThinking(true);
-        irisTimeout = setTimeout(() => disableIris(true), 15000);
+        irisTimeout = setTimeout(() => disableIris(true), 30000);
     } else { // Reset timeout, user is still speaking
         clearTimeout(irisTimeout);
-        irisTimeout = setTimeout(() => disableIris(true), 15000);
+        irisTimeout = setTimeout(() => disableIris(true), 30000);
     }
 }
 
 function base64ToBlob(base64, mimeType = "application/octet-stream") {
-  const binary = atob(base64); // decode base64
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
+    const binary = atob(base64); // decode base64
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
 
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
+    for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
 
-  return new Blob([bytes], { type: mimeType });
+    return new Blob([bytes], { type: mimeType });
 }
 
 
@@ -360,11 +385,11 @@ async function awaitTTS(text) {
         }
 
         const data = await response.json();
-        
+
         if (!data.success) {
             throw new Error(data.error || 'TTS failed');
         }
-        
+
         /*
          * {
          *     "success": true,
@@ -380,7 +405,7 @@ async function awaitTTS(text) {
         const audio = new Audio(audioUrl);
         audio.play();
 
-         // Clean up the object URL after the audio has finished playing
+        // Clean up the object URL after the audio has finished playing
         audio.addEventListener('ended', () => {
             URL.revokeObjectURL(audioUrl);
         });
