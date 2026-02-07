@@ -137,14 +137,14 @@ async function beginThinking(user) {
         removeMessage(currentThinkingSystemMessage);
     }
 
-    const message = createMessage(".", user);
+    const message = createMessage("...", user);
     let num = 1;
 
     const textContainer = document.createElement("span");
     textContainer.classList.add("iris-speaking-text");
     const dotsContainer = document.createElement("span");
     dotsContainer.classList.add("iris-thinking-dots");
-    dotsContainer.textContent = ".";
+    dotsContainer.textContent = "...";
     message.element.textContent = "";
     message.element.append(textContainer, dotsContainer);
     message.textContainer = textContainer;
@@ -215,6 +215,7 @@ function createIris() {
     });
 
     chrome.runtime.onMessage.addListener(async (msg) => {
+        console.log(msg);
         if (msg.type === "WAKE_DETECTED") {
             console.log("Wake word detected in content script, activating Iris UI");
             if (!irisTimeout) {
@@ -249,7 +250,7 @@ function appendSpeaking(appendMessage) {
         textContainer.classList.add("iris-speaking-text");
         const dotsContainer = document.createElement("span");
         dotsContainer.classList.add("iris-thinking-dots");
-        dotsContainer.textContent = ".";
+        dotsContainer.textContent = "...";
         message.element.textContent = "";
         message.element.append(textContainer, dotsContainer);
         message.textContainer = textContainer;
