@@ -137,7 +137,7 @@ function createIris() {
     const container = shadow.getElementById("iris-container");
     const orb = shadow.getElementById("iris-orb");
     container.addEventListener("click", () => {
-        onAwake();
+        chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
     });
 
     // const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
