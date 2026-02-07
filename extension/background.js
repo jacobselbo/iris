@@ -1,4 +1,3 @@
-
 async function createOffscreen() {
   const existing = await chrome.offscreen.hasDocument();
   if (existing) return;
@@ -13,8 +12,6 @@ async function createOffscreen() {
 chrome.runtime.onInstalled.addListener(() => {
   createOffscreen();
 });
-
-
 
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type === "WAKE_DETECTED") {

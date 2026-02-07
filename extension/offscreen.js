@@ -1,4 +1,3 @@
-
 const API_BASE_URL = CONFIG.API_BASE;
 
 let mediaStream;
