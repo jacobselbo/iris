@@ -6,6 +6,7 @@ let nextMessageId = 0;
 let clearMessagesTimeout = null;
 let currentThinkingUserMessage = null;
 let currentThinkingSystemMessage = null;
+let lastMessage = Date.now();
 
 function removeMessage(message) {
     if (message != null) {
@@ -221,15 +222,15 @@ function createIris() {
             } else {
                 disableIris();
             }
-        } else if (msg.type === "SLEEP_DETECTED") {
+        } else if (msg.type === "SLEEP_DETECTED" || msg.type === "KILL") {
             console.log("Sleep word detected in content script, deactivating Iris UI");
             disableIris();
         } else if (msg.type === "COMMAND_CHUNK") {
             if (currentThinkingUserMessage) {
-                appendSpeaking(msg.txt);
+                currentThinkingUserMessage.textContainer.textContent = msg.txt;
+                lastMessage = Date.now();
             }
-        } else if (msg.type === "SPEAKING_FINISHED") {
-            currentThinkingUserMessage = null;
+            chrome.runtime.sendMessage({ type: "CHUNK_RECEIVED" })
             enableIris();
             scheduleClearMessages();
         }
@@ -300,6 +301,7 @@ function disableIris(sendSleepMessage = false) {
 }
 
 function enableIris() {
+    lastMessage = "";
     if (!irisTimeout) {
         const container = shadow.getElementById("iris-container");
         const orb = shadow.getElementById("iris-orb");

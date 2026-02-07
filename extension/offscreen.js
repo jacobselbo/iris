@@ -6,6 +6,7 @@ let processor;
 let awake = false;
 let paused = false;
 let lastMessage = "";
+let clientReceived = false;
 
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type === "TOGGLE_STREAM") {
@@ -56,7 +57,7 @@ async function startAudioStream() {
     let audioBufferQueue = [];
     let lastSentTime = Date.now();
     const ASLEEP_CHUNK_MS = 1200;
-    const AWAKE_CHUNK_MS = 3000;
+    const AWAKE_CHUNK_MS = 2000;
 
     processor.onaudioprocess = async (e) => {
         const inputData = e.inputBuffer.getChannelData(0);
@@ -76,8 +77,13 @@ async function startAudioStream() {
             .then(([detected, transcript]) => {
                 console.log(`🎧 Wake word check: detected=${detected}, transcript="${transcript}", awake="${awake}"`);
                 if (awake) {
-                  if (lastMessage !== transcript) {
+                  if (!clientReceived) {
+                    console.log("💀 Killing due to no client response");
+                    chrome.runtime.sendMessage({ type: "KILL" })
+                    asleepen();
+                  } else if (lastMessage !== transcript) {
                     chrome.runtime.sendMessage({ type: "COMMAND_CHUNK", txt: transcript });
+                    clientReceived = false;
                     paused = false;
                     lastMessage = transcript;
                   } else if (!paused) {
@@ -224,6 +230,7 @@ async function processWakeCommand(audioBlob) {
 function awaken() {
   awake = true;
   paused = false;
+  clientReceived = true;
 }
 
 function asleepen() {
@@ -236,7 +243,9 @@ function asleepen() {
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type == "WAKE_DETECTED") {
     awaken();
-  } else if (msg.type == "SLEEP_DETECTED") {
+  } else if (msg.type == "SLEEP_DETECTED" || msg.type == "KILL") {
     asleepen();
+  } else if (msg.type == "CHUNK_RECEIVED") {
+    clientReceived = true;
   }
 });
