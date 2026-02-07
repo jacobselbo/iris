@@ -282,9 +282,9 @@ function enableIris() {
         container.classList.add("iris-active");
         setTimeout(() => {
             if (container.classList.contains("iris-active")) {
-                orb.style.animation = "border-glow 2s ease-out infinite";
+                orb.style.animation = "border-glow 2s linear infinite";
             }
-        }, 500);
+        }, 300);
         beginThinking(true);
         irisTimeout = setTimeout(disableIris, 5000);
     }

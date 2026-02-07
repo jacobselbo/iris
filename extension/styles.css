@@ -110,23 +110,37 @@
     25% {
         border-width: 6px;
         border-color: #dd99ddff;
-        box-shadow: 0 0 0px rgba(76, 175, 80, 0.8);
+        box-shadow: none;
     }
 
     100% {
-        border-width: 3.5px;
+        border-width: 0px;
         border-color: #dd99dd00;
-        box-shadow: 0 0 10px #ddddddff,
-            4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238);
+        box-shadow: inset 0 0 10px #ddddddff,
+            inset 4px 0 5px rgb(204, 55, 55), 
+            inset -4px 0 5px rgb(238, 219, 44), 
+            inset 0 4px 5px rgb(34, 216, 64), 
+            inset 0 -4px 5px rgb(52, 120, 238),
+            4px 0 5px rgb(204, 55, 55), 
+            -4px 0 5px rgb(238, 219, 44), 
+            0 4px 5px rgb(34, 216, 64), 
+            0 -4px 5px rgb(52, 120, 238);
     }
 }
 
 @keyframes border-unpulse {
     0% {
-        border-width: 3.5px;
+        border-width: 0px;
         border-color: #dd99dd00;
-        box-shadow: 0 0 10px #ddddddff,
-            4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238);
+        box-shadow: inset 0 0 10px #ddddddff,
+            inset 4px 0 5px rgb(204, 55, 55), 
+            inset -4px 0 5px rgb(238, 219, 44), 
+            inset 0 4px 5px rgb(34, 216, 64), 
+            inset 0 -4px 5px rgb(52, 120, 238),
+            4px 0 5px rgb(204, 55, 55), 
+            -4px 0 5px rgb(238, 219, 44), 
+            0 4px 5px rgb(34, 216, 64), 
+            0 -4px 5px rgb(52, 120, 238);
     }
 
     25% {
@@ -143,38 +157,68 @@
 
 @keyframes border-glow {
     0% {
-        border-width: 3.5px;
         border-color: #dd99dd00;
-        box-shadow: 0 0 10px #ddddddff,
-            4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238);
+        box-shadow: inset 0 0 10px #ddddddff,
+            inset 4px 0 5px rgb(204, 55, 55), 
+            inset -4px 0 5px rgb(238, 219, 44), 
+            inset 0 4px 5px rgb(34, 216, 64), 
+            inset 0 -4px 5px rgb(52, 120, 238),
+            4px 0 5px rgb(204, 55, 55), 
+            -4px 0 5px rgb(238, 219, 44), 
+            0 4px 5px rgb(34, 216, 64), 
+            0 -4px 5px rgb(52, 120, 238);
     }
 
     25% {
-        border-width: 3.5px;
         border-color: #dd99dd00;
-        box-shadow: 0 0 10px #ddddddff,
-            0 4px 5px rgb(204, 55, 55), 0 -4px 5px rgb(238, 219, 44), -4px 0 5px rgb(34, 216, 64), 4px 0 5px rgb(52, 120, 238);
+        box-shadow: inset 0 0 10px #ddddddff,
+            inset 0 4px 5px rgb(204, 55, 55), 
+            inset 0 -4px 5px rgb(238, 219, 44), 
+            inset -4px 0 5px rgb(34, 216, 64), 
+            inset 4px 0 5px rgb(52, 120, 238),
+            0 4px 5px rgb(204, 55, 55), 
+            0 -4px 5px rgb(238, 219, 44), 
+            -4px 0 5px rgb(34, 216, 64), 
+            4px 0 5px rgb(52, 120, 238);
     }
 
     50% {
-        border-width: 3.5px;
         border-color: #dd99dd00;
-        box-shadow: 0 0 10px #ddddddff,
-            -4px 0 5px rgb(204, 55, 55), 4px 0 5px rgb(238, 219, 44), 0 -4px 5px rgb(34, 216, 64), 0 4px 5px rgb(52, 120, 238);
+        box-shadow: inset 0 0 10px #ddddddff,
+            inset -4px 0 5px rgb(204, 55, 55), 
+            inset 4px 0 5px rgb(238, 219, 44), 
+            inset 0 -4px 5px rgb(34, 216, 64),
+            inset 0 4px 5px rgb(52, 120, 238),
+            -4px 0 5px rgb(204, 55, 55), 
+            4px 0 5px rgb(238, 219, 44), 
+            0 -4px 5px rgb(34, 216, 64),
+            0 4px 5px rgb(52, 120, 238);
     }
 
     75% {
-        border-width: 3.5px;
         border-color: #dd99dd00;
-        box-shadow: 0 0 10px #ddddddff,
-            0 -4px 5px rgb(204, 55, 55), 0 4px 5px rgb(238, 219, 44), 4px 0 5px rgb(34, 216, 64), -4px 0 5px rgb(52, 120, 238);
+        box-shadow: inset 0 0 10px #ddddddff,
+            inset 0 -4px 5px rgb(204, 55, 55), 
+            inset 0 4px 5px rgb(238, 219, 44), 
+            inset 4px 0 5px rgb(34, 216, 64), 
+            inset -4px 0 5px rgb(52, 120, 238),
+            0 -4px 5px rgb(204, 55, 55), 
+            0 4px 5px rgb(238, 219, 44), 
+            4px 0 5px rgb(34, 216, 64), 
+            -4px 0 5px rgb(52, 120, 238);
     }
 
     100% {
-        border-width: 3.5px;
         border-color: #dd99dd00;
-        box-shadow: 0 0 10px #ddddddff,
-            4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238);
+        box-shadow: inset 0 0 10px #ddddddff,
+            inset 4px 0 5px rgb(204, 55, 55), 
+            inset -4px 0 5px rgb(238, 219, 44), 
+            inset 0 4px 5px rgb(34, 216, 64), 
+            inset 0 -4px 5px rgb(52, 120, 238),
+            4px 0 5px rgb(204, 55, 55), 
+            -4px 0 5px rgb(238, 219, 44), 
+            0 4px 5px rgb(34, 216, 64), 
+            0 -4px 5px rgb(52, 120, 238);
     }
 }
 
