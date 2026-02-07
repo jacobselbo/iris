@@ -19,6 +19,8 @@ chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type === "WAKE_DETECTED") {
     // Convert back to Blob if needed
     console.log("I'm exploding everywhere");
+  } else if (msg.type === "CMD_PROCESS") {
+    console.log(msg.txt);
   }
 
 

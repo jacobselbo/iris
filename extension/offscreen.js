@@ -7,6 +7,7 @@ let awake = false;
 let paused = false;
 let lastMessage = "";
 let clientReceived = false;
+const MIN_SPEECH_RMS = 0.02;
 
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type === "TOGGLE_STREAM") {
@@ -70,6 +71,21 @@ async function startAudioStream() {
               audioBufferQueue = [];
             lastSentTime = now;
 
+            if (!isSpeechLoudEnough(merged)) {
+              audioBufferQueue = [];
+
+              if (awake) {
+                if (lastMessage === transcript && !paused) {
+                  paused = true
+                } else if (paused) {
+                  chrome.runtime.sendMessage({ type: "CMD_PROCESS", txt: transcript });
+                  asleepen();
+                }
+              }
+
+              return;
+            }
+
             const audioBlob = float32ToWaveBlob(merged, audioContext.sampleRate);
 
             // send asynchronously without blocking onaudioprocess
@@ -90,7 +106,7 @@ async function startAudioStream() {
                     paused = true;
                   } else if (paused) {
                     console.log("💤 Sleep detected due to repeated message");
-                    chrome.runtime.sendMessage({ type: "SLEEP_DETECTED", cmd: transcript });
+                    chrome.runtime.sendMessage({ type: "CMD_PROCESS", txt: transcript });
                     asleepen();
                   }
                 } else if (detected) {
@@ -118,6 +134,19 @@ function mergeFloat32Arrays(chunks) {
     offset += arr.length;
   }
   return result;
+}
+
+function isSpeechLoudEnough(samples) {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const value = samples[i];
+    sum += value * value;
+  }
+
+  const rms = Math.sqrt(sum / samples.length);
+
+  console.log(`🔊 RMS: ${rms.toFixed(4)} (threshold: ${MIN_SPEECH_RMS})`);
+  return rms >= MIN_SPEECH_RMS;
 }
 
 // Convert Float32Array to WAV blob for server processing
@@ -243,7 +272,7 @@ function asleepen() {
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type == "WAKE_DETECTED") {
     awaken();
-  } else if (msg.type == "SLEEP_DETECTED" || msg.type == "KILL") {
+  } else if (msg.type == "CMD_PROCESS" || msg.type == "KILL") {
     asleepen();
   } else if (msg.type == "CHUNK_RECEIVED") {
     clientReceived = true;
