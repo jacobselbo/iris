@@ -250,9 +250,9 @@ async function onAwake() {
         orb.style.animation = "border-pulse 0.3s ease-out forwards";
         setTimeout(() => {
             if (container.classList.contains("iris-active")) {
-                orb.style.animation = "border-glow 2s ease-out infinite";
+                orb.style.animation = "border-glow 2s linear infinite";
             }
-        }, 500);
+        }, 300);
     } else {
         orb.style.animation = "border-unpulse 0.7s ease-out forwards";
     }
