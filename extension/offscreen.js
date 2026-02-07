@@ -55,14 +55,15 @@ async function startAudioStream() {
 
     let audioBufferQueue = [];
     let lastSentTime = Date.now();
-    const CHUNK_MS = 1200;
+    const ASLEEP_CHUNK_MS = 1200;
+    const AWAKE_CHUNK_MS = 3000;
 
     processor.onaudioprocess = async (e) => {
         const inputData = e.inputBuffer.getChannelData(0);
         audioBufferQueue.push(Float32Array.from(inputData));
 
         const now = Date.now();
-        if (now - lastSentTime >= CHUNK_MS) {
+        if (now - lastSentTime >= (awake ? AWAKE_CHUNK_MS : ASLEEP_CHUNK_MS)) {
             const merged = mergeFloat32Arrays(audioBufferQueue);
             if (!awake)
               audioBufferQueue = [];
@@ -73,6 +74,7 @@ async function startAudioStream() {
             // send asynchronously without blocking onaudioprocess
             processWakeCommand(audioBlob)
             .then(([detected, transcript]) => {
+                console.log(`🎧 Wake word check: detected=${detected}, transcript="${transcript}", awake="${awake}"`);
                 if (awake) {
                   if (lastMessage !== transcript) {
                     chrome.runtime.sendMessage({ type: "COMMAND_CHUNK", txt: transcript });
@@ -83,10 +85,11 @@ async function startAudioStream() {
                   } else if (paused) {
                     console.log("💤 Sleep detected due to repeated message");
                     chrome.runtime.sendMessage({ type: "SLEEP_DETECTED", cmd: transcript });
-                    paused = false;
+                    asleepen();
                   }
                 } else if (detected) {
                   chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
+                  awaken();
                 }
             })
             .catch(err => console.error("Wake word processing error:", err));
@@ -218,14 +221,22 @@ async function processWakeCommand(audioBlob) {
     }
 }
 
+function awaken() {
+  awake = true;
+  paused = false;
+}
+
+function asleepen() {
+  awake = false;
+  paused = false;
+  audioBufferQueue = [];
+  lastMessage = "";
+}
+
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type == "WAKE_DETECTED") {
-    awake = true;
-    paused = false;
+    awaken();
   } else if (msg.type == "SLEEP_DETECTED") {
-    awake = false;
-    audioBufferQueue = [];
-    lastMessage = "";
-    paused = false;
+    asleepen();
   }
 });
