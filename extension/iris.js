@@ -139,14 +139,14 @@ async function beginThinking(user) {
 
     const message = createMessage(".", user);
 
-    const interval = setInterval(() => {
-        message.element.textContent += ".";
-        if (message.element.textContent.length > 3) {
-            message.element.textContent = ".";
-        }
-    }, 500);
+    // const interval = setInterval(() => {
+    //     message.element.textContent += ".";
+    //     if (message.element.textContent.length > 3) {
+    //         message.element.textContent = ".";
+    //     }
+    // }, 500);
 
-    message.interval = interval;
+    // message.interval = interval;
 
     if (user) {
         currentThinkingUserMessage = message;
@@ -252,6 +252,12 @@ function createIris() {
             } else {
                 disableIris();
             }
+        } else if (msg.type === "SLEEP_DETECTED") {
+            console.log("Sleep word detected in content script, deactivating Iris UI");
+            disableIris();
+        } else if (msg.type === "COMMAND_CHUNK") {
+            if (currentThinkingUserMessage)
+                currentThinkingUserMessage.element.textContent = msg.txt;
         }
     });
 }

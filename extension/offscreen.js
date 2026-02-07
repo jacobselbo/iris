@@ -3,6 +3,9 @@ const API_BASE_URL = CONFIG.API_BASE;
 let mediaStream;
 let audioContext;
 let processor;
+let awake = false;
+let paused = false;
+let lastMessage = "";
 
 chrome.runtime.onMessage.addListener(async (msg) => {
   if (msg.type === "TOGGLE_STREAM") {
@@ -61,15 +64,30 @@ async function startAudioStream() {
         const now = Date.now();
         if (now - lastSentTime >= CHUNK_MS) {
             const merged = mergeFloat32Arrays(audioBufferQueue);
-            audioBufferQueue = [];
+            if (!awake)
+              audioBufferQueue = [];
             lastSentTime = now;
 
             const audioBlob = float32ToWaveBlob(merged, audioContext.sampleRate);
 
             // send asynchronously without blocking onaudioprocess
             processWakeCommand(audioBlob)
-            .then(detected => {
-                if (detected) chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
+            .then(([detected, transcript]) => {
+                if (awake) {
+                  if (lastMessage !== transcript) {
+                    chrome.runtime.sendMessage({ type: "COMMAND_CHUNK", txt: transcript });
+                    paused = false;
+                    lastMessage = transcript;
+                  } else if (!paused) {
+                    paused = true;
+                  } else if (paused) {
+                    console.log("💤 Sleep detected due to repeated message");
+                    chrome.runtime.sendMessage({ type: "SLEEP_DETECTED", cmd: transcript });
+                    paused = false;
+                  }
+                } else if (detected) {
+                  chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
+                }
             })
             .catch(err => console.error("Wake word processing error:", err));
         }
@@ -190,13 +208,24 @@ async function transcribeAudio(audioBlob) {
 async function processWakeCommand(audioBlob) {
     try {
         const transcript = await transcribeAudio(audioBlob);
-        console.log(transcript);
         // Simple wake word detection (can be improved with more complex logic)
         const wakeWords = ["iris"];
         const detected = wakeWords.some(wakeWord => transcript.toLowerCase().includes(wakeWord));
-        return detected;
+        return [detected, transcript];
     } catch (err) {
         console.error("Error processing wake command:", err);
         return false;
     }
 }
+
+chrome.runtime.onMessage.addListener(async (msg) => {
+  if (msg.type == "WAKE_DETECTED") {
+    awake = true;
+    paused = false;
+  } else if (msg.type == "SLEEP_DETECTED") {
+    awake = false;
+    audioBufferQueue = [];
+    lastMessage = "";
+    paused = false;
+  }
+});
