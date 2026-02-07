@@ -286,4 +286,5 @@
     flex-direction: column;
     color: #fff;
     justify-content: flex-end;
+    pointer-events: none;
 }
