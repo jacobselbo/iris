@@ -5,10 +5,33 @@ let audioContext;
 let processor;
 
 chrome.runtime.onMessage.addListener(async (msg) => {
-  if (msg.type === "START_STREAM") {
-    await startAudioStream();
+  if (msg.type === "TOGGLE_STREAM") {
+    await toggleAudioStream();
   }
 });
+
+async function toggleAudioStream() {
+  if (mediaStream) {
+    await stopAudioStream();
+  } else {
+    await startAudioStream();
+  }
+}
+
+async function stopAudioStream() {
+  if (processor) {
+    processor.disconnect();
+    processor = null;
+  }
+  if (audioContext) {
+    await audioContext.close();
+    audioContext = null;
+  }
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(track => track.stop());
+    mediaStream = null;
+  }
+}
 
 async function startAudioStream() {
   try {
@@ -167,6 +190,7 @@ async function transcribeAudio(audioBlob) {
 async function processWakeCommand(audioBlob) {
     try {
         const transcript = await transcribeAudio(audioBlob);
+        console.log(transcript);
         // Simple wake word detection (can be improved with more complex logic)
         const wakeWords = ["iris"];
         const detected = wakeWords.some(wakeWord => transcript.toLowerCase().includes(wakeWord));

@@ -1,4 +1,4 @@
 
-document.getElementById("start-btn").onclick = async () => {
-    await chrome.runtime.sendMessage({ type: "START_STREAM" });
+document.getElementById("toggle-btn").onclick = async () => {
+    await chrome.runtime.sendMessage({ type: "TOGGLE_STREAM" });
 };
