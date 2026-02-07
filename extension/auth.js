@@ -8,7 +8,10 @@ const state = {
     mediaRecorder: null,
     audioChunks: [],
     recordingStartTime: null,
-    currentEmails: []
+    currentEmails: [],
+    currentDocuments: [],
+    currentEvents: [],
+    currentContacts: []
 };
 
 async function signIntoGoogle() {
@@ -71,4 +74,4 @@ async function initAuth() {
     console.log("User signed in with Google, token stored, and information loaded.");
 }
 
-export { initAuth, refreshToken };
+export { initAuth, refreshToken, state };
