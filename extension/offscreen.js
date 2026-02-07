@@ -96,7 +96,10 @@ async function startAudioStream() {
                     paused = true;
                   } else if (paused) {
                     console.log("💤 Sleep detected due to repeated message");
-                    chrome.runtime.sendMessage({ type: "CMD_PROCESS", txt: transcript });
+                    if (transcript !== "")
+                      chrome.runtime.sendMessage({ type: "CMD_PROCESS", txt: transcript });
+                    else
+                      chrome.runtime.sendMessage({ type: "KILL" });
                     asleepen();
                   }
                 } else if (detected) {
