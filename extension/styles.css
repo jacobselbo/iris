@@ -1,0 +1,149 @@
+
+
+#iris-container {
+    width: 100px;
+    height: 100px;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    margin: 2.5%;
+    z-index: 100000000000;
+
+    pointer-events: none;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#iris-orb {
+    background: #ebf0ef;
+    background: radial-gradient(circle, rgba(235, 240, 239, 0.7) 0%, rgba(227, 238, 250, 0.8) 52%, rgba(240, 200, 240, 1) 100%);
+    backdrop-filter: blur(5px);
+    width: 100%;
+    height: 100%;
+    border-radius: 100%;
+    border: #d9d;
+    border-width: 0;
+    border-style: solid;
+
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+
+    pointer-events: auto;
+}
+
+#iris-container:hover #iris-orb {
+    animation: spin 1s cubic-bezier(.73,-0.01,.14,1.01) infinite;
+}
+
+#iris-open {
+    opacity: 0;
+}
+
+.iris-active #iris-open {
+    opacity: 1;
+}
+
+.iris-active #iris-closed {
+    opacity: 0;
+}
+
+#iris-open, #iris-closed {
+    position: absolute;
+    width: 50%;
+    height: 50%;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    pointer-events: auto;
+}
+
+@keyframes spin {
+    0% {
+        rotate: 0deg;
+    }
+
+    100% {
+        rotate: 360deg;
+    }
+}
+
+@keyframes border-pulse {
+    0% {
+        border-width: 0;
+        border-color: #dd99dd00;
+    }
+
+    25% {
+        border-width: 6px;
+        border-color: #dd99ddff;
+        box-shadow: 0 0 0px rgba(76, 175, 80, 0.8); 
+    }
+
+    100% {
+        border-width: 3.5px;
+        border-color: #dd99dd00;
+        box-shadow: 0 0 10px #ddddddff,
+        4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238);
+    }
+}
+
+@keyframes border-unpulse {
+    0% {
+        border-width: 3.5px;
+        border-color: #dd99dd00;
+        box-shadow: 0 0 10px #ddddddff,
+        4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238);
+    }
+
+    25% {
+        border-width: 3.5px;
+        border-color: #dd99ddff;
+        box-shadow: none;
+    }
+
+    100% {
+        border-width: 0;
+        border-color: #dd99dd00;
+    }
+}
+
+@keyframes border-glow {
+    0% {
+        border-width: 3.5px;
+        border-color: #dd99dd00;
+        box-shadow: 0 0 10px #ddddddff,
+        4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238); 
+    }
+
+    25% {
+        border-width: 3.5px;
+        border-color: #dd99dd00;
+        box-shadow: 0 0 10px #ddddddff,
+        0 4px 5px rgb(204, 55, 55), 0 -4px 5px rgb(238, 219, 44), -4px 0 5px rgb(34, 216, 64), 4px 0 5px rgb(52, 120, 238); 
+    }
+
+    50% {
+        border-width: 3.5px;
+        border-color: #dd99dd00;
+        box-shadow: 0 0 10px #ddddddff,
+        -4px 0 5px rgb(204, 55, 55), 4px 0 5px rgb(238, 219, 44), 0 -4px 5px rgb(34, 216, 64), 0 4px 5px rgb(52, 120, 238); 
+    }
+
+    75% {
+        border-width: 3.5px;
+        border-color: #dd99dd00;
+        box-shadow: 0 0 10px #ddddddff,
+        0 -4px 5px rgb(204, 55, 55), 0 4px 5px rgb(238, 219, 44), 4px 0 5px rgb(34, 216, 64), -4px 0 5px rgb(52, 120, 238); 
+    }
+
+    100% {
+        border-width: 3.5px;
+        border-color: #dd99dd00;
+        box-shadow: 0 0 10px #ddddddff,
+        4px 0 5px rgb(204, 55, 55), -4px 0 5px rgb(238, 219, 44), 0 4px 5px rgb(34, 216, 64), 0 -4px 5px rgb(52, 120, 238); 
+    }
+}

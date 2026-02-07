@@ -16,7 +16,7 @@
     "https://www.googleapis.com/*"
   ],
   "oauth2": {
-    "client_id": "121257749868-nk93rs7cfvvdiss8b6u91folpc0pll0d.apps.googleusercontent.com",
+    "client_id": "121257749868-erbrbsinutgtiep6889du857didro0c4.apps.googleusercontent.com",
     "scopes": [
       "https://www.googleapis.com/auth/gmail.readonly",
       "https://www.googleapis.com/auth/gmail.send",
@@ -24,7 +24,8 @@
       "https://www.googleapis.com/auth/calendar",
       "https://www.googleapis.com/auth/documents",
       "https://www.googleapis.com/auth/drive.readonly",
-      "https://www.googleapis.com/auth/userinfo.email"
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile"
     ]
   },
   "content_scripts": [
@@ -32,6 +33,16 @@
         "matches": ["https://*/*", "http://*/*"],
         "js": ["iris.js"],
         "css": ["styles.css"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/eye-open.svg",
+        "icons/eye-close.svg",
+        "styles.css"
+      ],
+      "matches": ["https://*/*", "http://*/*"]
     }
   ]
 }
