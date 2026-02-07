@@ -7,7 +7,7 @@
 
     /* Painted glass */
     --tint-color: 255, 255, 255;
-    --tint-opacity: 0.2;
+    --tint-opacity: 0.1;
 
     /* Background frost */
     --frost-blur: 2px;
@@ -21,12 +21,12 @@
 }
 
 #iris-container {
-    width: 100px;
-    height: 100px;
+    width: 5em;
+    height: 5em;
     position: fixed;
     bottom: 0;
-    left: 0;
-    margin: 2.5%;
+    right: 0;
+    margin: 1.5%;
     z-index: 100000000000;
 
     pointer-events: none;
@@ -37,9 +37,8 @@
 }
 
 #iris-orb {
-    background: #ebf0ef;
-    background: radial-gradient(circle, rgba(235, 240, 239, 0.7) 0%, rgba(227, 238, 250, 0.8) 52%, rgba(240, 200, 240, 1) 100%);
-    backdrop-filter: blur(5px);
+    box-shadow: 0px 6px var(--outer-shadow-blur) rgba(0, 0, 0, 0.2);
+
     width: 100%;
     height: 100%;
     border-radius: 100%;
@@ -53,6 +52,30 @@
     translate: -50% -50%;
 
     pointer-events: auto;
+}
+
+#iris-orb::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: 100%;
+    box-shadow:
+        inset var(--shadow-offset) var(--shadow-offset) var(--shadow-blur) var(--shadow-spread) var(--shadow-color);
+    background-color: rgba(var(--tint-color), var(--tint-opacity));
+}
+
+#iris-orb::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 100%;
+    backdrop-filter: blur(var(--frost-blur));
+    filter: url(#glass-distortion);
+    isolation: isolate;
+    -webkit-backdrop-filter: blur(var(--frost-blur));
+    -webkit-filter: url("#glass-distortion");
 }
 
 #iris-container:hover #iris-orb {
@@ -180,6 +203,7 @@
     border-bottom-left-radius: 0px;
     isolation: isolate;
     touch-action: none;
+    margin-right: auto;
     /* enable pointer dragging on touch */
     box-shadow: 0px 6px var(--outer-shadow-blur) rgba(0, 0, 0, 0.2);
 }
@@ -219,11 +243,13 @@
     isolation: isolate;
     touch-action: none;
     /* enable pointer dragging on touch */
+    margin-left: auto;
     box-shadow: 0px 6px var(--outer-shadow-blur) rgba(0, 0, 0, 0.2);
 }
 
 .iris-message {
     opacity: 0;
+    width: fit-content;
     transform: translateY(40px);
     transition: opacity 280ms ease, transform 320ms ease;
 }
@@ -266,7 +292,7 @@
 
 .iris-chat-window {
     position: fixed;
-    bottom: 2em;
+    bottom: 8em;
     right: 2em;
     width: 20%;
     height: 92%;

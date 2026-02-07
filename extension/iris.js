@@ -4,6 +4,15 @@ let messageHistory = [];
 let nextMessageId = 0;
 let clearMessagesTimeout = null;
 
+let user;
+let authToken;
+let userName;
+let isRecording;
+let mediaRecorder;
+let audioChunks;
+let recordingStartTime;
+let currentEmails;
+
 function scheduleClearMessages() {
     if (clearMessagesTimeout) {
         clearTimeout(clearMessagesTimeout);
@@ -100,6 +109,8 @@ function createMessage(message, user) {
     });
 
     scheduleClearMessages();
+
+    return messageId;
 }
 
 function createChatWindow() {
@@ -187,7 +198,12 @@ function createIris() {
     });
 }
 
-initDom();
-// Initialize iris thingy on the webpage B)
-createIris();
-createChatWindow();
+async function init() {
+    initDom();
+    createIris();
+    createChatWindow();
+
+    
+}
+
+init();
