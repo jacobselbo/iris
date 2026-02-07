@@ -226,10 +226,9 @@ function createIris() {
             console.log("Sleep word detected in content script, deactivating Iris UI");
             disableIris();
         } else if (msg.type === "COMMAND_CHUNK") {
-            if (currentThinkingUserMessage)
-                currentThinkingUserMessage.element.textContent = msg.txt;
-        } else if (msg.type === "APPEND_SPEAKING") {
-            appendSpeaking(msg.message);
+            if (currentThinkingUserMessage) {
+                appendSpeaking(msg.txt);
+            }
         } else if (msg.type === "SPEAKING_FINISHED") {
             currentThinkingUserMessage = null;
             enableIris();
@@ -311,10 +310,6 @@ function enableIris() {
         }, 300);
         beginThinking(true);
         irisTimeout = setTimeout(disableIris, 5000);
-
-        setInterval(() => {
-            appendSpeaking(" hello im jacob selbo")
-        }, 3000);
     } else { // Reset timeout, user is still speaking
         clearTimeout(irisTimeout);
         irisTimeout = setTimeout(disableIris, 5000);

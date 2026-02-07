@@ -20,4 +20,8 @@ async function loadGoogleInformation(state) {
     }
 }
 
+async function fecthEmails(query = '', maxResults = 5) {
+    
+}
+
 export { loadGoogleInformation };
