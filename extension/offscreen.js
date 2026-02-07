@@ -260,6 +260,7 @@ function awaken() {
   awake = true;
   paused = false;
   clientReceived = true;
+  audioBufferQueue = [];
 }
 
 function asleepen() {
