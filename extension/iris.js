@@ -1,3 +1,14 @@
+let shadow;
+
+function initDom() {
+    // shadow dom to please avoid global html
+    const host = document.createElement("div");
+    host.id = "iris-extension-host";
+    document.body.appendChild(host);
+    shadow = host.attachShadow({ mode: "open" });
+    // add stylesheet
+    shadow.innerHTML = `<link rel="stylesheet" href="${chrome.runtime.getURL("styles.css")}"/>`;
+}
 
 /**
  * 
@@ -12,14 +23,7 @@ function createMessage(message, user) {
  * Creates the Iris extension on web page
  */
 function createIris() {
-    // shadow dom to please avoid global html
-    const host = document.createElement("div");
-    host.id = "iris-extension-host";
-    document.body.appendChild(host);
-    const shadow = host.attachShadow({ mode: "open" });
-
     const IRIS_HTML = `
-<link rel="stylesheet" href="${chrome.runtime.getURL("styles.css")}"/>
 <div id="iris-container">
     <div id="iris-orb">
     </div>
@@ -28,7 +32,7 @@ function createIris() {
     <img src="${chrome.runtime.getURL("icons/eye-close.svg")}" alt="Iris Icon" id="iris-closed"/>
 </div>
 `;
-    shadow.innerHTML = IRIS_HTML;
+    shadow.innerHTML += IRIS_HTML;
     
     const container = shadow.getElementById("iris-container");
     const orb = shadow.getElementById("iris-orb");
@@ -45,7 +49,55 @@ function createIris() {
             orb.style.animation = "border-unpulse 0.7s ease-out forwards";
         }
     });
+
+    // const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    // if (!SpeechRecognition) {
+    //     console.error("Your browser does not support the Web Speech API");
+    // } else {
+    //     const recognition = new SpeechRecognition();
+    //     recognition.continuous = true; // Listen continuously
+    //     recognition.interimResults = false; // Only return final results
+
+    //     recognition.onstart = () => {
+    //         console.log("Listening for keywords...");
+    //     };
+
+    //     recognition.onresult = (event) => {
+    //         const last = event.results.length - 1;
+    //         // Get the latest transcribed text
+    //         const command = event.results[last][0].transcript.toLowerCase().trim();
+
+    //         console.log('Heard:', command);
+
+    //         // Check for specific keywords
+    //         if (command.includes("hello")) {
+    //             console.log("Keyword 'hello' detected! Executing command.");
+    //             // Add your action here
+    //         }
+    //     };
+
+    //     recognition.onerror = (event) => {
+    //         console.error("Speech recognition error:", event.error);
+    //     };
+
+    //     recognition.onend = () => {
+    //         console.log("Listening stopped. Restarting...");
+    //         // Optional: automatically restart listening
+    //         recognition.start();
+    //     };
+
+    //     // Start the speech recognition
+    //     recognition.start();
+    // }
+
+    chrome.runtime.onMessage.addListener((msg) => {
+        if (msg.type === "VOICE_COMMAND") {
+            console.log("Voice command received in content script:", msg.command);
+        }
+    });
 }
 
+initDom();
 // Initialize iris thingy on the webpage B)
 createIris();
