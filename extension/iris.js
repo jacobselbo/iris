@@ -258,7 +258,7 @@ function createIris() {
         } else if (msg.type == "CMD_PROCESS") {
             processCommand(msg.txt);
         } else if (msg.type == "SYSTEM_MESSAGE") {
-            awaitTTS(msg.message)
+            /*awaitTTS(msg.message)
                 .finally(() => {
                     let message = createMessage(msg.message, false);
 
@@ -272,7 +272,18 @@ function createIris() {
                         }, 1000);
                     });
                 })
-                .catch((error) => console.error("TTS error:", error));
+                .catch((error) => console.error("TTS error:", error));*/
+            let message = createMessage(msg.message, false);
+
+            enableIris();
+            scheduleClearMessages();
+
+            message.wordsShownPromise.then(() => {
+                setTimeout(() => {
+                    chrome.runtime.sendMessage({ type: "WAKE_DETECTED" });
+                    beginThinking(true);
+                }, 1000);
+            });
         }
     });
 }
